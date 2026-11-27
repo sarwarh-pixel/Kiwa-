@@ -178,17 +178,47 @@ places.forEach((p,i)=>{
 if(onlyFavorites&&!p.favorite)return;
 if(!p.name.toLowerCase().includes(query.toLowerCase()))return;
 const card=document.createElement('div');
-card.className='place';if(p.photo){
-  const img=document.createElement('img');
+card.className='place';
+
+const img=document.createElement('img');
+img.alt=p.name;
+img.style.width='100%';
+img.style.height='180px';
+img.style.objectFit='cover';
+img.style.borderRadius='12px';
+img.style.marginBottom='12px';
+img.style.display='none';
+card.appendChild(img);
+
+img.onload=()=>{
+  img.style.display='block';
+};
+img.onerror=()=>{
+  img.style.display='none';
+};
+
+if(p.photo){
   img.src=p.photo;
-  img.alt=p.name;
-  img.style.width='100%';
-  img.style.height='180px';
-  img.style.objectFit='cover';
-  img.style.borderRadius='12px';
-  img.style.marginBottom='12px';
-  card.appendChild(img);
+}else{
+  fetch('https://de.wikipedia.org/w/api.php?action=query&prop=pageimages&format=json&origin=*&pithumbsize=600&titles='+encodeURIComponent(p.name))
+  .then(r=>r.json())
+  .then(data=>{
+    const page=Object.values(data.query.pages)[0];
+    if(page.thumbnail){
+      img.src=page.thumbnail.source;
+      const source=document.createElement('a');
+      source.href='https://de.wikipedia.org/wiki/'+encodeURIComponent(page.title);
+      source.textContent='Bildquelle & Lizenz: Wikipedia';
+      source.target='_blank';
+      source.rel='noopener noreferrer';
+      source.style.fontSize='11px';
+      source.style.display='block';
+      img.after(source);
+    }
+  })
+  .catch(()=>{});
 }
+
 const heading=document.createElement('strong');
 heading.textContent=p.name;
 card.appendChild(heading);
