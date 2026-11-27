@@ -1,0 +1,130 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Kiwa – Entdecke deine Welt</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#f5f8f7;color:#17352f}
+header{padding:18px 22px;background:white;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:32px;font-weight:900;color:#008c78}
+#map{height:43vh;width:100%}
+.panel{padding:22px;padding-bottom:110px}
+h1{font-size:27px;margin:5px 0}
+p{color:#71817d}
+button{border:0;cursor:pointer;font-size:16px}
+.primary{background:#008c78;color:white;padding:15px;border-radius:16px;width:100%;font-weight:bold}
+nav{position:fixed;bottom:0;width:100%;display:flex;justify-content:space-around;background:white;padding:14px 4px;padding-bottom:calc(14px + env(safe-area-inset-bottom));box-shadow:0 -4px 20px #0001;z-index:1000}
+nav button{background:none;color:#174d43;font-size:23px}
+nav small{display:block;font-size:10px;margin-top:5px}
+input,select{width:100%;padding:14px;border:1px solid #ddd;border-radius:12px;margin:8px 0;font-size:16px;background:white}
+.place{background:white;border-radius:15px;padding:16px;margin:10px 0}
+.place button{float:right;background:none;color:#008c78}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">kiwa.</div>
+<span>🌍 Deine Welt</span>
+</header>
+<div id="map"></div>
+<div class="panel" id="panel"></div>
+<nav>
+<button onclick="home()">🌍<small>Karte</small></button>
+<button onclick="discover()">🔍<small>Entdecken</small></button>
+<button onclick="add()">➕<small>Erstellen</small></button>
+<button onclick="favorites()">❤️<small>Gespeichert</small></button>
+<button onclick="profile()">👤<small>Profil</small></button>
+</nav>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map=L.map('map').setView([48.137,11.575],12);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+maxZoom:19,
+attribution:'&copy; OpenStreetMap contributors'
+}).addTo(map);
+
+let places=JSON.parse(localStorage.getItem('kiwaPlaces')||'[]');
+let selected=null;
+const panel=document.getElementById('panel');
+const markers=L.layerGroup().addTo(map);
+
+function persist(){
+localStorage.setItem('kiwaPlaces',JSON.stringify(places));
+}
+function refresh(){
+markers.clearLayers();
+places.forEach(p=>{
+const label=document.createElement('span');
+label.textContent=p.name;
+L.marker([p.lat,p.lng]).addTo(markers).bindPopup(label);
+});
+}
+function home(){
+panel.innerHTML='<h1>Entdecke deine Welt.</h1><p>Besondere Orte. Neue Erinnerungen.</p><button class="primary" onclick="add()">+ Ort hinzufügen</button>';
+}
+function add(){
+selected=null;
+panel.innerHTML='<h1>Neuer Ort</h1><p>Tippe zuerst auf einen Ort auf der Karte.</p><p id="position">Noch kein Standort gewählt</p><input id="name" placeholder="Name des Ortes"><select id="category"><option>Natur</option><option>Restaurant</option><option>Hotel</option><option>Sehenswürdigkeit</option><option>Freizeit</option></select><button class="primary" onclick="savePlace()">Ort speichern</button>';
+}
+map.on('click',e=>{
+selected=e.latlng;
+const el=document.getElementById('position');
+if(el)el.textContent='Standort ausgewählt ✓';
+});
+function savePlace(){
+const name=document.getElementById('name').value.trim();
+if(!name||!selected){
+alert('Bitte einen Namen eingeben und einen Ort auf der Karte wählen.');
+return;
+}
+places.push({name:name,category:document.getElementById('category').value,lat:selected.lat,lng:selected.lng,favorite:false});
+persist();
+refresh();
+discover();
+}
+function listPlaces(onlyFavorites,query=''){
+const list=document.getElementById('list');
+list.replaceChildren();
+places.forEach(p=>{
+if(onlyFavorites&&!p.favorite)return;
+if(!p.name.toLowerCase().includes(query.toLowerCase()))return;
+const card=document.createElement('div');
+card.className='place';
+const button=document.createElement('button');
+button.textContent=p.favorite?'♥':'♡';
+button.onclick=()=>{
+p.favorite=!p.favorite;
+persist();
+listPlaces(onlyFavorites,query);
+};
+const name=document.createElement('strong');
+name.textContent=p.name;
+name.onclick=()=>map.setView([p.lat,p.lng],16);
+const category=document.createElement('p');
+category.textContent=p.category;
+card.append(button,name,category);
+list.append(card);
+});
+if(!list.children.length)list.textContent='Noch keine passenden Orte vorhanden.';
+}
+function discover(){
+panel.innerHTML='<h1>Entdecken</h1><input placeholder="Orte suchen..." oninput="listPlaces(false,this.value)"><div id="list"></div>';
+listPlaces(false);
+}
+function favorites(){
+panel.innerHTML='<h1>Deine Lieblingsorte</h1><div id="list"></div>';
+listPlaces(true);
+}
+function profile(){
+panel.innerHTML='<h1>Mein Profil</h1><div class="place">👤 Kiwa Gastprofil</div><div class="place">📍 '+places.length+' eigene Orte</div><div class="place">❤️ '+places.filter(p=>p.favorite).length+' Lieblingsorte</div><p>Kiwa Version 0.1</p>';
+}
+refresh();
+home();
+</script>
+</body>
+</html>
