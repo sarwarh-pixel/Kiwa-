@@ -71,10 +71,16 @@ function add(){
 selected=null;
 panel.innerHTML='<h1>Neuer Ort</h1><p>Tippe zuerst auf einen Ort auf der Karte.</p><p id="position">Noch kein Standort gewählt</p><input id="name" placeholder="Name des Ortes"><select id="category"><option>Natur</option><option>Restaurant</option><option>Hotel</option><option>Sehenswürdigkeit</option><option>Freizeit</option></select><button class="primary" onclick="savePlace()">Ort speichern</button>';
 }
-map.on('click',e=>{
-selected=e.latlng;
-const el=document.getElementById('position');
-if(el)el.textContent='Standort ausgewählt ✓';
+map.on('click', function(e) {
+  selected = e.latlng;
+  const el = document.getElementById('position');
+  if (el) {
+    el.textContent = 'Standort ausgewählt ✓';
+    L.popup()
+      .setLatLng(selected)
+      .setContent('Standort ausgewählt')
+      .openOn(map);
+  }
 });
 function savePlace(){
 const name=document.getElementById('name').value.trim();
