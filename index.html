@@ -96,7 +96,8 @@ panel.innerHTML=`
 <option>Freizeit</option>
 <option>Geheimtipp</option>
 </select>
-<textarea id="description" placeholder="Was macht diesen Ort besonders?" rows="3"></textarea>
+<textarea id="description" placeholder="Was macht diesen Ort besonders?" rows="3"></textarea><label for="photo">📸 Foto hinzufügen</label>
+<input type="file" id="photo" accept="image/*">
 <button class="primary" onclick="savePlace()">Ort speichern</button>`;
 }
 
@@ -125,18 +126,49 @@ if(!selected){
 alert('Bitte tippe auf einen Ort auf der Karte.');
 return;
 }
-places.push({
-name:name,
-category:document.getElementById('category').value,
-description:document.getElementById('description').value.trim(),
-lat:selected.lat,
-lng:selected.lng,
-favorite:false
-});
-persist();
-clearSelection();
-refresh();
-discover();
+const place = {
+  name:name,
+  category:document.getElementById('category').value,
+  description:document.getElementById('description').value.trim(),
+  lat:selected.lat,
+  lng:selected.lng,
+  favorite:false,
+  photo:''
+};
+
+const file=document.getElementById('photo').files[0];
+
+function finishSave(){
+  places.push(place);
+  try{
+    persist();
+  }catch(e){
+    places.pop();
+    alert('Nicht genug Speicherplatz.');
+    return;
+  }
+  clearSelection();
+  refresh();
+  discover();
+}
+
+if(file){
+  if(file.size>2000000){
+    alert('Bitte ein Foto unter 2 MB wählen.');
+    return;
+  }
+  const reader=new FileReader();
+  reader.onload=function(){
+    place.photo=reader.result;
+    finishSave();
+  };
+  reader.onerror=function(){
+    alert('Foto konnte nicht gelesen werden.');
+  };
+  reader.readAsDataURL(file);
+}else{
+  finishSave();
+}
 }
 
 function listPlaces(onlyFavorites=false,query=''){
@@ -146,7 +178,17 @@ places.forEach((p,i)=>{
 if(onlyFavorites&&!p.favorite)return;
 if(!p.name.toLowerCase().includes(query.toLowerCase()))return;
 const card=document.createElement('div');
-card.className='place';
+card.className='place';if(p.photo){
+  const img=document.createElement('img');
+  img.src=p.photo;
+  img.alt=p.name;
+  img.style.width='100%';
+  img.style.height='180px';
+  img.style.objectFit='cover';
+  img.style.borderRadius='12px';
+  img.style.marginBottom='12px';
+  card.appendChild(img);
+}
 const heading=document.createElement('strong');
 heading.textContent=p.name;
 card.appendChild(heading);
